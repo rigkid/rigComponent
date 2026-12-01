@@ -101,10 +101,14 @@ inline ecs::CCurve::Interp interpFromId(const std::string& id) {
 	return ecs::CCurve::Interp::Smooth;
 }
 
+inline void toBezier(ecs::CCurve& c);
+inline void setAnchorSmooth(ecs::CCurve& c, size_t i);
+inline void setAnchorCorner(ecs::CCurve& c, size_t i);
+
 /**
  * @brief Replace points from a named preset (Custom is a no-op).
- * @details Linear uses linear interpolation, so the diagonal is a straight line.
- * The other presets use smooth interpolation. Handles are cleared.
+ * @details Linear stays a straight diagonal. Other presets place points then
+ * promote to cubic Bezier via `toBezier` (Catmull handles).
  */
 inline void applyPreset(ecs::CCurve& c, ecs::CCurve::Preset p) {
 	c.preset = p;
@@ -118,28 +122,28 @@ inline void applyPreset(ecs::CCurve& c, ecs::CCurve::Preset p) {
 		set({{0.f, 0.f}, {1.f, 1.f}});
 		break;
 	case ecs::CCurve::Preset::EaseIn:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.45f, 0.05f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::EaseOut:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.55f, 0.95f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::EaseInOut:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.35f, 0.05f}, {0.65f, 0.95f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::SCurve:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.25f, 0.1f}, {0.75f, 0.9f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::Bulge:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.25f, 0.12f}, {0.5f, 0.5f}, {0.75f, 0.88f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::Squeeze:
-		c.interp = ecs::CCurve::Interp::Smooth;
 		set({{0.f, 0.f}, {0.25f, 0.35f}, {0.5f, 0.5f}, {0.75f, 0.65f}, {1.f, 1.f}});
+		toBezier(c);
 		break;
 	case ecs::CCurve::Preset::Custom:
 		break;
@@ -183,40 +187,101 @@ inline void ensureValid(ecs::CCurve& c) {
 	c.handles.back().out = {0.f, 0.f};
 }
 
+inline float anchorSlopeAt(const ecs::CCurve& c, size_t i) {
+	const auto& pts = c.points;
+	const size_t n = pts.size();
+	if (n < 2 || i >= n) {
+		return 0.f;
+	}
+	if (i == 0) {
+		const float dx = std::max(1e-6f, pts[1].x - pts[0].x);
+		return (pts[1].y - pts[0].y) / dx;
+	}
+	if (i + 1 == n) {
+		const float dx = std::max(1e-6f, pts[n - 1].x - pts[n - 2].x);
+		return (pts[n - 1].y - pts[n - 2].y) / dx;
+	}
+	const float dx = std::max(1e-6f, pts[i + 1].x - pts[i - 1].x);
+	return (pts[i + 1].y - pts[i - 1].y) / dx;
+}
+
+/**
+ * @brief Smooth the anchor: Catmull-Rom collinear in/out through it.
+ * @details Endpoints only set the living side (out at 0, in at last). Caller
+ * should `ensureValid` after batch edits.
+ */
+inline void setAnchorSmooth(ecs::CCurve& c, size_t i) {
+	if (c.handles.size() != c.points.size()) {
+		c.handles.resize(c.points.size());
+	}
+	const auto& pts = c.points;
+	const size_t n = pts.size();
+	if (i >= n || n < 2) {
+		return;
+	}
+	const float sl = anchorSlopeAt(c, i);
+	if (i > 0) {
+		const float dx = pts[i].x - pts[i - 1].x;
+		c.handles[i].in = {-dx / 3.f, sl * (-dx / 3.f)};
+	} else {
+		c.handles[i].in = {0.f, 0.f};
+	}
+	if (i + 1 < n) {
+		const float dx = pts[i + 1].x - pts[i].x;
+		c.handles[i].out = {dx / 3.f, sl * (dx / 3.f)};
+	} else {
+		c.handles[i].out = {0.f, 0.f};
+	}
+}
+
+/** @brief Corner the anchor: retract its handles onto it. */
+inline void setAnchorCorner(ecs::CCurve& c, size_t i) {
+	if (c.handles.size() != c.points.size()) {
+		c.handles.resize(c.points.size());
+	}
+	if (i >= c.handles.size()) {
+		return;
+	}
+	c.handles[i].in = {0.f, 0.f};
+	c.handles[i].out = {0.f, 0.f};
+}
+
+/**
+ * @brief True when the anchor has unretracted handles (smooth, not corner).
+ * @details Endpoints only require their living side (out at 0, in at last).
+ */
+inline bool anchorIsSmooth(const ecs::CCurve& c, size_t i) {
+	if (i >= c.points.size() || c.handles.size() != c.points.size()) {
+		return false;
+	}
+	constexpr float kEps = 1e-5f;
+	const auto& h = c.handles[i];
+	if (i == 0) {
+		return glm::length(h.out) > kEps;
+	}
+	if (i + 1 == c.points.size()) {
+		return glm::length(h.in) > kEps;
+	}
+	return glm::length(h.in) > kEps && glm::length(h.out) > kEps;
+}
+
+/** @brief Toggle Corner <-> Smooth at the anchor (double-click in CurveEditor). */
+inline void toggleAnchorSmooth(ecs::CCurve& c, size_t i) {
+	if (anchorIsSmooth(c, i)) {
+		setAnchorCorner(c, i);
+	} else {
+		setAnchorSmooth(c, i);
+	}
+	ensureValid(c);
+}
+
 /** @brief Convert the polyline to cubic Bezier with Catmull-Rom tangents. */
 inline void toBezier(ecs::CCurve& c) {
 	ensureValid(c);
 	c.interp = ecs::CCurve::Interp::Bezier;
 	c.handles.assign(c.points.size(), {});
-	const auto& pts = c.points;
-	const size_t n = pts.size();
-	auto slopeAt = [&](size_t i) -> float {
-		if (n < 2) {
-			return 0.f;
-		}
-		if (i == 0) {
-			const float dx = std::max(1e-6f, pts[1].x - pts[0].x);
-			return (pts[1].y - pts[0].y) / dx;
-		}
-		if (i + 1 == n) {
-			const float dx = std::max(1e-6f, pts[n - 1].x - pts[n - 2].x);
-			return (pts[n - 1].y - pts[n - 2].y) / dx;
-		}
-		const float dx = std::max(1e-6f, pts[i + 1].x - pts[i - 1].x);
-		return (pts[i + 1].y - pts[i - 1].y) / dx;
-	};
-	for (size_t i = 0; i < n; ++i) {
-		const float sl = slopeAt(i);
-		if (i > 0) {
-			const float dx = pts[i].x - pts[i - 1].x;
-			c.handles[i].in.x = -dx / 3.f;
-			c.handles[i].in.y = sl * c.handles[i].in.x;
-		}
-		if (i + 1 < n) {
-			const float dx = pts[i + 1].x - pts[i].x;
-			c.handles[i].out.x = dx / 3.f;
-			c.handles[i].out.y = sl * c.handles[i].out.x;
-		}
+	for (size_t i = 0; i < c.points.size(); ++i) {
+		setAnchorSmooth(c, i);
 	}
 	ensureValid(c);
 }

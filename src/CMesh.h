@@ -1,7 +1,7 @@
 #pragma once
 
-#include <cstdint>
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <vector>
 #include "ecs/PropertyReflection.h"
 
@@ -33,6 +33,9 @@ struct CMesh {
 	std::vector<uint8_t> facePalette;
 	/// Per-vertex UVs; empty or size == positions.size().
 	std::vector<glm::vec2> texcoords;
+	/// Per-vertex normals for smooth shading; empty (flat face normals at
+	/// present) or size == positions.size().
+	std::vector<glm::vec3> normals;
 	/// Bump after in-place buffer edits so the GPU slot re-uploads.
 	uint32_t revision = 0;
 
@@ -42,6 +45,7 @@ struct CMesh {
 	int propFaceCount = 0;
 	int propFacePaletteCount = 0;
 	int propTexcoordCount = 0;
+	int propNormalCount = 0;
 
 	std::vector<sProp> GetProperties() {
 		static constexpr const char* kModeNames[] = {"Triangles", "Lines", "Line Strip"};
@@ -53,12 +57,14 @@ struct CMesh {
 							: static_cast<int>(loopSizes.size());
 		propFacePaletteCount = static_cast<int>(facePalette.size());
 		propTexcoordCount = static_cast<int>(texcoords.size());
+		propNormalCount = static_cast<int>(normals.size());
 		return {{0, "Mode", EPT_ENUM, reinterpret_cast<int*>(&mode), kModeNames, 3},
 				{1, "Vertices", EPT_INT, &propVertexCount},
 				{2, "Faces", EPT_INT, &propFaceCount},
 				{3, "Indices", EPT_INT, &propIndexCount},
 				{4, "Face palette entries", EPT_INT, &propFacePaletteCount},
-				{5, "Texcoords", EPT_INT, &propTexcoordCount}};
+				{5, "Texcoords", EPT_INT, &propTexcoordCount},
+				{6, "Normals", EPT_INT, &propNormalCount}};
 	}
 };
 

@@ -29,6 +29,8 @@ struct CCode {
 	bool dirty = false;
 	/// Bumped whenever `text` is replaced by a producer, so editors reload.
 	uint32_t epoch = 0;
+	/// Bumped on editor writes. Not a producer reload, so editors do not reset.
+	uint32_t touch = 0;
 
 	/// `text` is deliberately absent - buffers are too large for inspector rows.
 	std::vector<sProp> GetProperties() {

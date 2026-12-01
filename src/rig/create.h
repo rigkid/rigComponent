@@ -211,6 +211,11 @@ entt::entity makeMesh(rigkit::MEcs& ecs, std::vector<glm::vec3> positions,
 					  const rigkit::ecs::CDrawStyle& style = fill(1, 1, 1),
 					  const std::string& name = {});
 
+/** @brief Mesh entity from a whole `CMesh` (keeps normals / UVs / face colours). */
+entt::entity makeMesh(rigkit::MEcs& ecs, rigkit::ecs::CMesh mesh,
+					  const rigkit::ecs::CDrawStyle& style = fill(1, 1, 1),
+					  const std::string& name = {});
+
 /** @brief Triangle `a,b,c` in that index order (CCW => outward / +facing normal). */
 entt::entity makeMeshTriangle(glm::vec3 a, glm::vec3 b, glm::vec3 c,
 							  const rigkit::ecs::CDrawStyle& style = fill(1, 1, 1),
@@ -392,42 +397,40 @@ void select(rigkit::MEcs& ecs, entt::entity entity, bool selected = true);
  * @brief Portable tool or HUD surface (`CUiPanel`).
  * @details **rigImGui** presents visible panels. `surface` is `CUiPanel::Surface`.
  */
-entt::entity makeUiPanel(const std::string& role = {},
-						 rigkit::ecs::CUiPanel::Surface surface =
-							 rigkit::ecs::CUiPanel::Surface::Tool,
-						 const std::string& name = {});
+entt::entity makeUiPanel(
+	const std::string& role = {},
+	rigkit::ecs::CUiPanel::Surface surface = rigkit::ecs::CUiPanel::Surface::Tool,
+	const std::string& name = {});
 
-entt::entity makeUiPanel(rigkit::MEcs& ecs, const std::string& role = {},
-						 rigkit::ecs::CUiPanel::Surface surface =
-							 rigkit::ecs::CUiPanel::Surface::Tool,
-						 const std::string& name = {});
+entt::entity makeUiPanel(
+	rigkit::MEcs& ecs, const std::string& role = {},
+	rigkit::ecs::CUiPanel::Surface surface = rigkit::ecs::CUiPanel::Surface::Tool,
+	const std::string& name = {});
 
 /** @brief Section inside a panel (`CUiGroup`). */
-entt::entity makeUiGroup(entt::entity panel, int order = 0,
-						 rigkit::ecs::CUiGroup::Orientation orientation =
-							 rigkit::ecs::CUiGroup::Orientation::Vertical,
-						 const std::string& name = {});
+entt::entity makeUiGroup(
+	entt::entity panel, int order = 0,
+	rigkit::ecs::CUiGroup::Orientation orientation = rigkit::ecs::CUiGroup::Orientation::Vertical,
+	const std::string& name = {});
 
-entt::entity makeUiGroup(rigkit::MEcs& ecs, entt::entity panel, int order = 0,
-						 rigkit::ecs::CUiGroup::Orientation orientation =
-							 rigkit::ecs::CUiGroup::Orientation::Vertical,
-						 const std::string& name = {});
+entt::entity makeUiGroup(
+	rigkit::MEcs& ecs, entt::entity panel, int order = 0,
+	rigkit::ecs::CUiGroup::Orientation orientation = rigkit::ecs::CUiGroup::Orientation::Vertical,
+	const std::string& name = {});
 
 /**
  * @brief Control bound to one field on `target` (`CUiControl`).
  * @details `propertyKey` matches `GetProperties` / dotted aliases (`position.y`).
  */
-entt::entity makeUiControl(entt::entity panel, entt::entity target, const std::string& propertyKey,
-						   int order = 0,
-						   rigkit::ecs::CUiControl::Widget widget =
-							   rigkit::ecs::CUiControl::Widget::Auto,
-						   const std::string& name = {});
+entt::entity makeUiControl(
+	entt::entity panel, entt::entity target, const std::string& propertyKey, int order = 0,
+	rigkit::ecs::CUiControl::Widget widget = rigkit::ecs::CUiControl::Widget::Auto,
+	const std::string& name = {});
 
-entt::entity makeUiControl(rigkit::MEcs& ecs, entt::entity panel, entt::entity target,
-						   const std::string& propertyKey, int order = 0,
-						   rigkit::ecs::CUiControl::Widget widget =
-							   rigkit::ecs::CUiControl::Widget::Auto,
-						   const std::string& name = {});
+entt::entity makeUiControl(
+	rigkit::MEcs& ecs, entt::entity panel, entt::entity target, const std::string& propertyKey,
+	int order = 0, rigkit::ecs::CUiControl::Widget widget = rigkit::ecs::CUiControl::Widget::Auto,
+	const std::string& name = {});
 
 /**
  * @brief Command button on a panel (`CUiAction`).

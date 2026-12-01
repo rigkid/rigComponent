@@ -47,6 +47,8 @@ void meshEnsureLoops(CMesh& mesh);
  *        then tessellate.
  * @details No-op for line modes. When loops already exist, only tessellates.
  * A cube's 12 triangles become 6 quads. Call after create / OBJ / classic import.
+ * A mesh carrying a full per-vertex normal field is finished smooth geometry:
+ * both welds are skipped so its triangulation and shading survive.
  */
 void meshFinishFaces(CMesh& mesh);
 

@@ -8,8 +8,8 @@ File **New** asks frame size and sheet columns/rows (max 256x256). Paint on the 
 
 ```bash
 cmake -S packs/rigComponent/examples/pixel -B packs/rigComponent/examples/pixel/build
-cmake --build packs/rigComponent/examples/pixel/build --target pixel
-./packs/rigComponent/examples/pixel/build/bin/pixel/pixel
+cmake --build packs/rigComponent/examples/pixel/build --target example-pixel
+./packs/rigComponent/examples/pixel/build/bin/example-pixel
 ```
 
 | Input | Role |

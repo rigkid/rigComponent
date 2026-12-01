@@ -50,8 +50,8 @@ bool triVerts(const CMesh& mesh, uint32_t face, uint32_t& i0, uint32_t& i1, uint
 }
 
 glm::vec3 triNormal(const CMesh& mesh, uint32_t i0, uint32_t i1, uint32_t i2) {
-	const glm::vec3 n =
-		glm::cross(mesh.positions[i1] - mesh.positions[i0], mesh.positions[i2] - mesh.positions[i0]);
+	const glm::vec3 n = glm::cross(mesh.positions[i1] - mesh.positions[i0],
+								   mesh.positions[i2] - mesh.positions[i0]);
 	const float len = glm::length(n);
 	if (len < 1e-8f) {
 		return {0.f, 1.f, 0.f};
@@ -101,8 +101,10 @@ void compactUnused(CMesh& mesh) {
 	std::vector<uint32_t> remap(mesh.positions.size(), std::numeric_limits<uint32_t>::max());
 	std::vector<glm::vec3> newPos;
 	std::vector<glm::vec2> newUv;
+	std::vector<glm::vec3> newNormals;
 	newPos.reserve(mesh.positions.size());
 	const bool hasUv = mesh.texcoords.size() == mesh.positions.size();
+	const bool hasNormals = mesh.normals.size() == mesh.positions.size();
 	for (size_t i = 0; i < mesh.positions.size(); ++i) {
 		if (!used[i]) {
 			continue;
@@ -111,6 +113,9 @@ void compactUnused(CMesh& mesh) {
 		newPos.push_back(mesh.positions[i]);
 		if (hasUv) {
 			newUv.push_back(mesh.texcoords[i]);
+		}
+		if (hasNormals) {
+			newNormals.push_back(mesh.normals[i]);
 		}
 	}
 	if (newPos.size() == mesh.positions.size()) {
@@ -127,6 +132,11 @@ void compactUnused(CMesh& mesh) {
 		mesh.texcoords = std::move(newUv);
 	} else {
 		mesh.texcoords.clear();
+	}
+	if (hasNormals) {
+		mesh.normals = std::move(newNormals);
+	} else {
+		mesh.normals.clear();
 	}
 }
 
@@ -174,7 +184,8 @@ void weldPositions(CMesh& mesh) {
 	compactUnused(mesh);
 }
 
-bool extractLoop(const CMesh& mesh, const std::vector<uint32_t>& tris, std::vector<uint32_t>& loop) {
+bool extractLoop(const CMesh& mesh, const std::vector<uint32_t>& tris,
+				 std::vector<uint32_t>& loop) {
 	loop.clear();
 	if (tris.empty()) {
 		return false;
@@ -486,7 +497,12 @@ void meshFinishFaces(CMesh& mesh) {
 	if (mesh.mode != CMesh::Mode::Triangles || mesh.positions.empty()) {
 		return;
 	}
-	if (mesh.loopSizes.empty()) {
+	// A full per-vertex normal field means finished smooth geometry (sweeps,
+	// imported smooth meshes), not authored-face triangles: welding positions
+	// would keep an arbitrary first normal at seams, and coplanar welding
+	// would fan-retessellate the surface into n-gons that span the part.
+	const bool smooth = mesh.normals.size() == mesh.positions.size();
+	if (mesh.loopSizes.empty() && !smooth) {
 		weldPositions(mesh);
 		weldCoplanar(mesh);
 	}

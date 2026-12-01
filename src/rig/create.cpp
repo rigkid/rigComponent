@@ -149,6 +149,16 @@ entt::entity makeMesh(rigkit::MEcs& ecs, std::vector<glm::vec3> positions,
 	return e;
 }
 
+entt::entity makeMesh(rigkit::MEcs& ecs, rigkit::ecs::CMesh mesh,
+					  const rigkit::ecs::CDrawStyle& style, const std::string& name) {
+	auto e = ecs.createEntity(name);
+	ecs.addComponent<rigkit::ecs::CTransform>(e, at(0, 0));
+	rigkit::ecs::meshFinishFaces(mesh);
+	ecs.addComponent<rigkit::ecs::CMesh>(e, std::move(mesh));
+	ecs.addComponent<rigkit::ecs::CDrawStyle>(e, style);
+	return e;
+}
+
 entt::entity makeMeshTriangle(rigkit::MEcs& ecs, glm::vec3 a, glm::vec3 b, glm::vec3 c,
 							  const rigkit::ecs::CDrawStyle& style, const std::string& name) {
 	return makeMesh(ecs, {a, b, c}, {0, 1, 2}, rigkit::ecs::CMesh::Mode::Triangles, style, name);
@@ -521,8 +531,7 @@ entt::entity makeUiControl(entt::entity panel, entt::entity target, const std::s
 						   int order, rigkit::ecs::CUiControl::Widget widget,
 						   const std::string& name) {
 	auto* ecs = boundEcs();
-	return ecs ? makeUiControl(*ecs, panel, target, propertyKey, order, widget, name)
-			   : entt::null;
+	return ecs ? makeUiControl(*ecs, panel, target, propertyKey, order, widget, name) : entt::null;
 }
 
 entt::entity makeUiAction(rigkit::MEcs& ecs, entt::entity panel, const std::string& actionId,

@@ -54,6 +54,7 @@
 #include "CScreenCastReceive.h"
 #include "CSelectable.h"
 #include "CSelection.h"
+#include "CSpatialFrame.h"
 #include "CSphere.h"
 #include "CSpline.h"
 #include "CSpline3d.h"
@@ -91,6 +92,7 @@ void rigComponent::setup() {
 	rig::setEcs(ecs);
 
 	ecs->registerComponent<ecs::CTransform>("Transform", true);
+	ecs->registerComponent<ecs::CSpatialFrame>("SpatialFrame", true);
 	ecs->registerComponent<ecs::CAnchor>("Anchor", true);
 	ecs->registerComponent<ecs::CRelationship>("Relationship", true);
 	ecs->registerComponent<ecs::CCamera>("Camera", true);

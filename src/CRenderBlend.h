@@ -1,6 +1,12 @@
 #pragma once
 
-#include <cstring>
+/**
+ * @file
+ * @brief Canonical `rig.render.blend` enum, tables, GLSL defines, and `CRenderBlend` POD.
+ * @details Single source of truth for blend modes across RigKit (compositor, pixel
+ * layers, plot passes, PSD/IDML). Append-only integer ordinals (shader uniforms).
+ */
+
 #include <string>
 #include <vector>
 
@@ -10,124 +16,125 @@ namespace rigkit {
 namespace ecs {
 
 /**
+ * @brief `rig.render.blend` modes (Compositing-1 plus add/subtract/disabled).
+ * @details Integer values are shader uniforms and serialized ordinals - append only.
+ * Hue/Saturation/Color/Luminosity are non-separable (HSL) and cost more on GPU/Pi.
+ */
+enum class BlendMode : int {
+	Normal = 0,
+	Multiply = 1,
+	Screen = 2,
+	Overlay = 3,
+	Darken = 4,
+	Lighten = 5,
+	Add = 6,
+	Subtract = 7,
+	Difference = 8,
+	Exclusion = 9,
+	HardLight = 10,
+	SoftLight = 11,
+	ColorDodge = 12,
+	ColorBurn = 13,
+	Hue = 14,
+	Saturation = 15,
+	Color = 16,
+	Luminosity = 17,
+	Disabled = 18
+};
+
+/** @brief Wire names - same order as BlendMode / `rig.render.blend`. */
+inline constexpr const char* kBlendModeNames[] = {
+	"normal",	"multiply",	  "screen",	   "overlay",	 "darken",	   "lighten",	  "add",
+	"subtract", "difference", "exclusion", "hard-light", "soft-light", "color-dodge", "color-burn",
+	"hue",		"saturation", "color",	   "luminosity", "disabled"};
+
+/** @brief Human-readable Title Case labels - same order as BlendMode. */
+inline constexpr const char* kBlendModeLabels[] = {
+	"Normal",	"Multiply",	  "Screen",	   "Overlay",	 "Darken",	   "Lighten",	  "Add",
+	"Subtract", "Difference", "Exclusion", "Hard Light", "Soft Light", "Color Dodge", "Color Burn",
+	"Hue",		"Saturation", "Color",	   "Luminosity", "Disabled"};
+
+/** @brief GLSL `#define` identifiers - same order as kBlendModeNames. */
+inline constexpr const char* kBlendModeGlslNames[] = {
+	"BLEND_NORMAL",		 "BLEND_MULTIPLY",	 "BLEND_SCREEN",	 "BLEND_OVERLAY",
+	"BLEND_DARKEN",		 "BLEND_LIGHTEN",	 "BLEND_ADD",		 "BLEND_SUBTRACT",
+	"BLEND_DIFFERENCE",	 "BLEND_EXCLUSION",	 "BLEND_HARD_LIGHT", "BLEND_SOFT_LIGHT",
+	"BLEND_COLOR_DODGE", "BLEND_COLOR_BURN", "BLEND_HUE",		 "BLEND_SATURATION",
+	"BLEND_COLOR",		 "BLEND_LUMINOSITY", "BLEND_DISABLED"};
+
+inline constexpr int kBlendModeCount =
+	static_cast<int>(sizeof(kBlendModeNames) / sizeof(kBlendModeNames[0]));
+
+static_assert(kBlendModeCount == static_cast<int>(BlendMode::Disabled) + 1);
+static_assert(kBlendModeCount ==
+			  static_cast<int>(sizeof(kBlendModeLabels) / sizeof(kBlendModeLabels[0])));
+static_assert(kBlendModeCount ==
+			  static_cast<int>(sizeof(kBlendModeGlslNames) / sizeof(kBlendModeGlslNames[0])));
+
+/** @brief Wire token for @p mode; out-of-range values fall back to `"normal"`. */
+inline const char* blendModeToString(BlendMode mode) {
+	const int i = static_cast<int>(mode);
+	if (i < 0 || i >= kBlendModeCount) {
+		return kBlendModeNames[0];
+	}
+	return kBlendModeNames[i];
+}
+
+/** @brief Human-readable label for @p mode; out-of-range values fall back to `"Normal"`. */
+inline const char* blendModeLabel(BlendMode mode) {
+	const int i = static_cast<int>(mode);
+	if (i < 0 || i >= kBlendModeCount) {
+		return kBlendModeLabels[0];
+	}
+	return kBlendModeLabels[i];
+}
+
+/** @brief Parse a `rig.render.blend` wire token; unknown tokens map to `BlendMode::Normal`. */
+inline BlendMode blendModeFromString(const std::string& name) {
+	for (int i = 0; i < kBlendModeCount; ++i) {
+		if (name == kBlendModeNames[i]) {
+			return static_cast<BlendMode>(i);
+		}
+	}
+	return BlendMode::Normal;
+}
+
+/** @brief GLSL `#define` lines for BlendMode ordinals (insert after `#version`). */
+inline std::string blendModeGlslDefines() {
+	std::string s;
+	s.reserve(static_cast<size_t>(kBlendModeCount) * 28u);
+	for (int i = 0; i < kBlendModeCount; ++i) {
+		s += "#define ";
+		s += kBlendModeGlslNames[i];
+		s += ' ';
+		s += std::to_string(i);
+		s += '\n';
+	}
+	return s;
+}
+
+/**
  * @brief Per-entity opacity + blend. Speaks `rig.render.blend`.
- * @details `blendMode` uses Compositing-1 tokens plus add/subtract/disabled.
- * Integer values match `PixelBlendMode` (0=normal … 17=luminosity). 18=disabled.
+ * @details `blendMode` holds a `BlendMode` ordinal (0=normal .. 17=luminosity, 18=disabled).
  */
 struct CRenderBlend {
-	int blendMode = 0;
+	int blendMode = static_cast<int>(BlendMode::Normal);
 	float opacity = 1.f;
 
 	std::vector<sProp> GetProperties() {
-		static const char* const kModes[] = {
-			"normal",     "multiply",   "screen",      "overlay",     "darken",
-			"lighten",    "add",        "subtract",    "difference",  "exclusion",
-			"hard-light", "soft-light", "color-dodge", "color-burn",  "hue",
-			"saturation", "color",      "luminosity",  "disabled"};
-		return {{0, "Blend", EPT_ENUM, &blendMode, kModes, 19},
+		return {{0, "Blend", EPT_ENUM, &blendMode, kBlendModeNames, kBlendModeCount},
 				{1, "Opacity", EPT_FLOAT, &opacity}};
 	}
 };
 
+/** @brief Wire token for an integer `CRenderBlend::blendMode` ordinal. */
 inline const char* renderBlendToken(int mode) {
-	switch (mode) {
-	case 1:
-		return "multiply";
-	case 2:
-		return "screen";
-	case 3:
-		return "overlay";
-	case 4:
-		return "darken";
-	case 5:
-		return "lighten";
-	case 6:
-		return "add";
-	case 7:
-		return "subtract";
-	case 8:
-		return "difference";
-	case 9:
-		return "exclusion";
-	case 10:
-		return "hard-light";
-	case 11:
-		return "soft-light";
-	case 12:
-		return "color-dodge";
-	case 13:
-		return "color-burn";
-	case 14:
-		return "hue";
-	case 15:
-		return "saturation";
-	case 16:
-		return "color";
-	case 17:
-		return "luminosity";
-	case 18:
-		return "disabled";
-	default:
-		return "normal";
-	}
+	return blendModeToString(static_cast<BlendMode>(mode));
 }
 
+/** @brief Integer `CRenderBlend::blendMode` ordinal for a wire token. */
 inline int renderBlendFromToken(const std::string& token) {
-	if (token == "multiply") {
-		return 1;
-	}
-	if (token == "screen") {
-		return 2;
-	}
-	if (token == "overlay") {
-		return 3;
-	}
-	if (token == "darken") {
-		return 4;
-	}
-	if (token == "lighten") {
-		return 5;
-	}
-	if (token == "add") {
-		return 6;
-	}
-	if (token == "subtract") {
-		return 7;
-	}
-	if (token == "difference") {
-		return 8;
-	}
-	if (token == "exclusion") {
-		return 9;
-	}
-	if (token == "hard-light") {
-		return 10;
-	}
-	if (token == "soft-light") {
-		return 11;
-	}
-	if (token == "color-dodge") {
-		return 12;
-	}
-	if (token == "color-burn") {
-		return 13;
-	}
-	if (token == "hue") {
-		return 14;
-	}
-	if (token == "saturation") {
-		return 15;
-	}
-	if (token == "color") {
-		return 16;
-	}
-	if (token == "luminosity") {
-		return 17;
-	}
-	if (token == "disabled") {
-		return 18;
-	}
-	return 0;
+	return static_cast<int>(blendModeFromString(token));
 }
 
 } // namespace ecs

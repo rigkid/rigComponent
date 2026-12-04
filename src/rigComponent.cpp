@@ -65,6 +65,7 @@
 #include "CTransform.h"
 #include "CUiPanel.h"
 #include "CVertexSelection.h"
+#include "CViewFrame.h"
 #include "rig/create.h"
 
 #include <spdlog/spdlog.h>
@@ -157,6 +158,8 @@ void rigComponent::setup() {
 	ecs->registerComponent<ecs::CCastReceiver>("CastReceiver", true);
 	// Canvas POD lives here; still non-portable until a rigProject codec lands.
 	ecs->registerComponent<ecs::CCanvas>("Canvas", false);
+	// Session framing for leaf view export - not a `.rig` field.
+	ecs->registerComponent<ecs::CViewFrame>("ViewFrame", false);
 
 	spdlog::info("[rigComponent] registered {} component types", ecs->componentTypes().size());
 }

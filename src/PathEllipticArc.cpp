@@ -20,18 +20,33 @@ float angleBetween(const glm::vec2& u, const glm::vec2& v) {
 	return (s < 0.f ? -1.f : 1.f) * std::acos(c);
 }
 
-struct CenterArc {
-	glm::vec2 center{0.f, 0.f};
-	float rx = 0.f;
-	float ry = 0.f;
-	float phi = 0.f;
-	float theta1 = 0.f;
-	float dTheta = 0.f;
-	bool ok = false;
-};
+glm::vec2 atAngle(const ArcCenter& c, float theta) {
+	const float cosPhi = std::cos(c.phi);
+	const float sinPhi = std::sin(c.phi);
+	const float ct = std::cos(theta);
+	const float st = std::sin(theta);
+	return {c.center.x + c.rx * cosPhi * ct - c.ry * sinPhi * st,
+			c.center.y + c.rx * sinPhi * ct + c.ry * cosPhi * st};
+}
 
-CenterArc toCenter(const EllipticArc& a) {
-	CenterArc o;
+EllipticArc fromCenterSlice(const ArcCenter& c, float theta0, float theta1, const glm::vec2& start,
+							const glm::vec2& end) {
+	EllipticArc a;
+	a.start = start;
+	a.end = end;
+	a.rx = c.rx;
+	a.ry = c.ry;
+	a.xRotDeg = c.phi * (180.f / kPi);
+	const float d = theta1 - theta0;
+	a.largeArc = std::abs(d) > kPi;
+	a.sweep = d > 0.f;
+	return a;
+}
+
+} // namespace
+
+ArcCenter toCenter(const EllipticArc& a) {
+	ArcCenter o;
 	if (std::abs(a.start.x - a.end.x) < 1e-9f && std::abs(a.start.y - a.end.y) < 1e-9f) {
 		return o;
 	}
@@ -88,31 +103,6 @@ CenterArc toCenter(const EllipticArc& a) {
 	return o;
 }
 
-glm::vec2 atAngle(const CenterArc& c, float theta) {
-	const float cosPhi = std::cos(c.phi);
-	const float sinPhi = std::sin(c.phi);
-	const float ct = std::cos(theta);
-	const float st = std::sin(theta);
-	return {c.center.x + c.rx * cosPhi * ct - c.ry * sinPhi * st,
-			c.center.y + c.rx * sinPhi * ct + c.ry * cosPhi * st};
-}
-
-EllipticArc fromCenterSlice(const CenterArc& c, float theta0, float theta1, const glm::vec2& start,
-							const glm::vec2& end) {
-	EllipticArc a;
-	a.start = start;
-	a.end = end;
-	a.rx = c.rx;
-	a.ry = c.ry;
-	a.xRotDeg = c.phi * (180.f / kPi);
-	const float d = theta1 - theta0;
-	a.largeArc = std::abs(d) > kPi;
-	a.sweep = d > 0.f;
-	return a;
-}
-
-} // namespace
-
 ecs::CPath::Command makeArcTo(const glm::vec2& end, float rx, float ry, float xRotDeg,
 							  bool largeArc, bool sweep) {
 	ecs::CPath::Command cmd;
@@ -138,7 +128,7 @@ EllipticArc fromCommand(const glm::vec2& start, const ecs::CPath::Command& cmd) 
 }
 
 void flatten(const EllipticArc& arc, float tol, std::vector<glm::vec2>& out) {
-	const CenterArc c = toCenter(arc);
+	const ArcCenter c = toCenter(arc);
 	if (!c.ok) {
 		if (glm::length(arc.end - arc.start) > 1e-9f) {
 			out.push_back(arc.end);
@@ -163,7 +153,7 @@ void flatten(const EllipticArc& arc, float tol, std::vector<glm::vec2>& out) {
 
 void appendCubics(const EllipticArc& arc, ecs::CPath& out) {
 	using Cmd = ecs::CPath::Cmd;
-	const CenterArc c = toCenter(arc);
+	const ArcCenter c = toCenter(arc);
 	if (!c.ok) {
 		if (glm::length(arc.end - arc.start) > 1e-9f) {
 			out.commands.push_back({Cmd::LineTo, arc.end, {}, {}});
@@ -244,7 +234,7 @@ void applyLinear(ecs::CPath::Command& cmd, float a, float b, float c, float d) {
 
 bool split(const EllipticArc& arc, float t, EllipticArc& left, EllipticArc& right) {
 	t = std::clamp(t, 0.05f, 0.95f);
-	const CenterArc c = toCenter(arc);
+	const ArcCenter c = toCenter(arc);
 	if (!c.ok) {
 		return false;
 	}

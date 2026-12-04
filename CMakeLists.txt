@@ -9,6 +9,8 @@ add_library(${PACK_NAME} STATIC
 	src/PrimitiveBounds.cpp
 	src/PrimitiveVertices.cpp
 	src/PrimitiveVertices3D.cpp
+	src/ViewFrame.cpp
+	src/CViewFrame.h
 	src/rig/create.cpp
 	src/rig/sketch.cpp
 	src/PathEllipticArc.cpp

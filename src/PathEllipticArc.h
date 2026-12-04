@@ -29,6 +29,20 @@ struct EllipticArc {
 	bool sweep = false;
 };
 
+/** @brief Center-parameterized SVG F.6 arc (radians). */
+struct ArcCenter {
+	glm::vec2 center{0.f, 0.f};
+	float rx = 0.f;
+	float ry = 0.f;
+	float phi = 0.f;
+	float theta1 = 0.f;
+	float dTheta = 0.f;
+	bool ok = false;
+};
+
+/** @brief Convert endpoint-form SVG arc to center parameterization (SVG F.6.5). */
+ArcCenter toCenter(const EllipticArc& arc);
+
 /** @brief Build an ArcTo command (endpoint + SVG A parameters). */
 ecs::CPath::Command makeArcTo(const glm::vec2& end, float rx, float ry, float xRotDeg,
 							  bool largeArc, bool sweep);

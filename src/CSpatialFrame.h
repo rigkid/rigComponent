@@ -194,6 +194,19 @@ struct CSpatialFrame {
 		return std::fabs(glm::dot(axisToVec3(up), axisToVec3(forward))) < 0.5f;
 	}
 
+	/**
+	 * @brief True when +Y runs screen-up in a 2D or top-down XY plan view.
+	 * @details 2D frames use `up == +y` (PDF, 2D CAD, UFO fonts) vs `up == -y`
+	 * (screen, SVG, IDML). 3D Z-up frames with `forward == +y` (CNC bed) also
+	 * present +Y screen-up in plan view.
+	 */
+	bool screenYUp() const {
+		if (space == kSpace2D) {
+			return up == kAxisPosY;
+		}
+		return up == kAxisPosZ && forward == kAxisPosY;
+	}
+
 	bool sameAxesAndWinding(const CSpatialFrame& o) const {
 		if (space != o.space || up != o.up || frontFace != o.frontFace) {
 			return false;
@@ -222,4 +235,3 @@ struct CSpatialFrame {
 
 } // namespace ecs
 } // namespace rigkit
-

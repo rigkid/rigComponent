@@ -83,11 +83,11 @@ struct CAnchor {
 		return point == kPointTopLeft && height == kHeightMin && offset.x == 0.f && offset.y == 0.f;
 	}
 
-	/** @brief Offset from AABB min (x,y) to the named face cell. */
-	glm::vec2 faceOffsetMm(const glm::vec2& size) const {
+	/** @brief Offset from AABB min (x,y) to the named face cell @p pt. */
+	static glm::vec2 faceOffsetMm(int pt, const glm::vec2& size) {
 		const float hx = size.x * 0.5f;
 		const float hy = size.y * 0.5f;
-		switch (point) {
+		switch (pt) {
 		case kPointTopCenter:
 			return {hx, size.y};
 		case kPointTopRight:
@@ -110,9 +110,12 @@ struct CAnchor {
 		}
 	}
 
-	/** @brief Z of the cuboid cell between @p minZ and @p maxZ. Absent height = min. */
-	float heightOffsetMm(float minZ, float maxZ) const {
-		switch (height) {
+	/** @brief Offset from AABB min (x,y) to this anchor's face cell. */
+	glm::vec2 faceOffsetMm(const glm::vec2& size) const { return faceOffsetMm(point, size); }
+
+	/** @brief Z of cuboid cell @p h between @p minZ and @p maxZ. Absent height = min. */
+	static float heightOffsetMm(int h, float minZ, float maxZ) {
+		switch (h) {
 		case kHeightCenter:
 			return (minZ + maxZ) * 0.5f;
 		case kHeightMax:
@@ -121,6 +124,36 @@ struct CAnchor {
 		default:
 			return minZ;
 		}
+	}
+
+	/** @brief Z of this anchor's cuboid cell between @p minZ and @p maxZ. */
+	float heightOffsetMm(float minZ, float maxZ) const { return heightOffsetMm(height, minZ, maxZ); }
+
+	/** @brief Face 0..8 to axis signs (-1 / 0 / +1). Out of range sets 99. */
+	static void pointToAxes(int face, int& axisX, int& axisY) {
+		if (face < 0 || face >= kPointCount) {
+			axisX = 99;
+			axisY = 99;
+			return;
+		}
+		axisX = (face % 3) - 1;
+		axisY = 1 - (face / 3);
+	}
+
+	/** @brief Axis signs to face 0..8, or -1 if either axis is not -1/0/+1. */
+	static int pointFromAxes(int axisX, int axisY) {
+		if (axisX < -1 || axisX > 1 || axisY < -1 || axisY > 1) {
+			return -1;
+		}
+		return (1 - axisY) * 3 + (axisX + 1);
+	}
+
+	/** @brief Height 0..2 to axisZ (-1 min / 0 center / +1 max). Else 99. */
+	static int heightToAxis(int h) {
+		if (h < 0 || h >= kHeightCount) {
+			return 99;
+		}
+		return h - 1;
 	}
 
 	/** @brief Local origin inside [@p bmin, @p bmax], including `offset`. */

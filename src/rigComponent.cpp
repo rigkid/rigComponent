@@ -33,6 +33,7 @@
 #include "CPaintClip.h"
 #include "CPaintFilter.h"
 #include "CPaintFilterStep.h"
+#include "CPaintLibrary.h"
 #include "CPaintMarker.h"
 #include "CPaintMarkers.h"
 #include "CPaintMask.h"
@@ -153,6 +154,7 @@ void rigComponent::setup() {
 	ecs->registerComponent<ecs::CPaintOrder>("PaintOrder", true);
 	ecs->registerComponent<ecs::CPaintFilter>("PaintFilter", true);
 	ecs->registerComponent<ecs::CPaintFilterStep>("PaintFilterStep", true);
+	ecs->registerComponent<ecs::CPaintLibrary>("PaintLibrary", true);
 	ecs->registerComponent<ecs::CScreenCast>("ScreenCast", true);
 	ecs->registerComponent<ecs::CScreenCastReceive>("ScreenCastReceive", true);
 	ecs->registerComponent<ecs::CCastReceiver>("CastReceiver", true);

@@ -15,6 +15,12 @@ add_library(${PACK_NAME} STATIC
 	src/rig/sketch.cpp
 	src/PathEllipticArc.cpp
 	src/PathEllipticArc.h
+	src/PathFlatten.cpp
+	src/PathFlatten.h
+	src/PathBounds.cpp
+	src/PathBounds.h
+	src/PathArcs.cpp
+	src/PathArcs.h
 )
 target_link_libraries(${PACK_NAME} PUBLIC rigkit)
 target_include_directories(${PACK_NAME} PUBLIC

@@ -1,19 +1,19 @@
 #include "app.h"
 
-#include "core/pack/MPack.h"
-#include "core/RigKitEngine.h"
-#include "ecs/MEcs.h"
-#include "core/util/AppPaths.h"
 #include "rendering/U_gladGlfw.h"
+#include "core/RigKitEngine.h"
+#include "core/pack/MPack.h"
+#include "core/util/AppPaths.h"
+#include "ecs/MEcs.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigImGui/src/ImGuiStyleKit.h"
-#include "packs/rigImGui/src/Mui.h"
 #include "packs/rigImGui/src/MWindow.h"
+#include "packs/rigImGui/src/Mui.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "BrushesWindow.h"
-#include "CanvasWindow.h"
 #include "CProject.h"
+#include "CanvasWindow.h"
 #include "PreviewWindow.h"
 
 #include <algorithm>
@@ -221,7 +221,7 @@ void PixelApp::applyNewSheet() {
 }
 
 void PixelApp::openDocument() {
-	auto* ui = m_engine->getUiManager();
+	auto* ui = dynamic_cast<rigkit::Mui*>(m_engine->getUiManager());
 	if (!ui) {
 		return;
 	}
@@ -265,7 +265,7 @@ void PixelApp::saveDocument(bool saveAs) {
 		doSave(m_docPath);
 		return;
 	}
-	auto* ui = m_engine->getUiManager();
+	auto* ui = dynamic_cast<rigkit::Mui*>(m_engine->getUiManager());
 	if (!ui) {
 		return;
 	}
@@ -273,7 +273,7 @@ void PixelApp::saveDocument(bool saveAs) {
 }
 
 void PixelApp::exportSheet(bool bmp) {
-	auto* ui = m_engine->getUiManager();
+	auto* ui = dynamic_cast<rigkit::Mui*>(m_engine->getUiManager());
 	auto* ecs = m_engine->getECSManager();
 	if (!ui || !ecs) {
 		return;

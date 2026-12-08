@@ -1,11 +1,11 @@
 #include "CanvasWindow.h"
 
-#include "core/IMui.h"
 #include "core/RigKitEngine.h"
 #include "core/util/UndoStack.h"
 #include "ecs/MEcs.h"
 #include "CIndexedAtlas.h"
 #include "CSpriteSheet.h"
+#include "rigGui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,8 +64,8 @@ void CanvasWindow::endStroke() {
 	m_stroke = false;
 	auto* engine = getEngine();
 	auto* ecs = engine ? engine->getECSManager() : nullptr;
-	auto* ui = engine ? engine->getUiManager() : nullptr;
-	auto* stack = ui ? ui->undoStack() : nullptr;
+	auto* shell = engine ? rigkit::guiShell(*engine) : nullptr;
+	auto* stack = shell ? shell->undoStack() : nullptr;
 	if (!ecs || !stack || m_strokeEntity == entt::null ||
 		!ecs->hasComponent<rigkit::ecs::CIndexedAtlas>(m_strokeEntity)) {
 		m_strokeBefore.clear();
@@ -225,7 +225,7 @@ void CanvasWindow::renderContents() {
 	{
 		const ImVec2 a = toIm(m_view.toScreen(static_cast<float>(fx), static_cast<float>(fy)));
 		const ImVec2 b = toIm(m_view.toScreen(static_cast<float>(fx + spec.tileWidth),
-											 static_cast<float>(fy + spec.tileHeight)));
+											  static_cast<float>(fy + spec.tileHeight)));
 		dl->AddRect(ImVec2(a.x, a.y), ImVec2(b.x, b.y), IM_COL32(80, 200, 255, 220), 0.f, 0, 2.f);
 	}
 

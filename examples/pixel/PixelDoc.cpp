@@ -1,17 +1,17 @@
 #include "PixelDoc.h"
 
+#include "ecs/AddSerializer.h"
+#include "ecs/ComponentSerializerRegistry.h"
 #include "ecs/MEcs.h"
 #include "packs/rigComponent/src/rig.h"
 #include "packs/rigImGui/src/EntityPick.h"
 #include "packs/rigProject/src/rigProject.h"
-#include "AddSerializer.h"
 #include "CIndexedAtlas.h"
 #include "CLayer.h"
-#include "ComponentSerializerRegistry.h"
 #include "CPalette.h"
 #include "CProject.h"
-#include "DocumentEnvelope.h"
 #include "CSelection.h"
+#include "DocumentEnvelope.h"
 #include "ProjectJson.h"
 
 #include <algorithm>
@@ -252,13 +252,12 @@ entt::entity selectedLayer(rigkit::MEcs& ecs) {
 	return layers.empty() ? entt::null : layers.back();
 }
 
-void registerSerializers(rigkit::rigProject& doc) {
-	auto& registry = doc.serializer().registry();
-	rigkit::project::addSerializer<CSpriteSheet>(registry, "SpriteSheet", "x.rigkit.sprite_sheet",
-												 serializeSheet, deserializeSheet);
+void registerSerializers(rigkit::MEcs& ecs) {
+	rigkit::project::addSerializer<CSpriteSheet>(ecs.serializers(), "SpriteSheet",
+												 "x.rigkit.sprite_sheet", serializeSheet,
+												 deserializeSheet);
 	// CLayer travels as rig.spatial.layer (+ x.rigkit.layer_visible) from rigComponent.
 }
-
 
 void markDirty(rigkit::MEcs& ecs) {
 	const auto proj = findProject(ecs);

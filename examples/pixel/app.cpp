@@ -45,7 +45,7 @@ void PixelApp::setup() {
 	}
 
 	ecs->registerComponent<CSpriteSheet>("SpriteSheet", true);
-	pixel::registerSerializers(*m_document);
+	pixel::registerSerializers(*ecs);
 
 	m_docPath = m_document->documentPath(AppPaths::joinPath(AppPaths::getDataDir(), "sprite"));
 	m_newSpec = CSpriteSheet{};

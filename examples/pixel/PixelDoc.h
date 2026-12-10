@@ -11,7 +11,6 @@
 
 namespace rigkit {
 class MEcs;
-class rigProject;
 } // namespace rigkit
 
 namespace pixel {
@@ -33,7 +32,7 @@ entt::entity findProject(rigkit::MEcs& ecs);
 std::vector<entt::entity> layersByOrder(rigkit::MEcs& ecs);
 entt::entity selectedLayer(rigkit::MEcs& ecs);
 
-void registerSerializers(rigkit::rigProject& doc);
+void registerSerializers(rigkit::MEcs& ecs);
 void newDocument(rigkit::MEcs& ecs, const CSpriteSheet& spec, bool stampDemo);
 entt::entity addLayer(rigkit::MEcs& ecs, const std::string& name);
 void deleteSelectedLayer(rigkit::MEcs& ecs);

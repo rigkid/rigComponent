@@ -102,9 +102,11 @@ void compactUnused(CMesh& mesh) {
 	std::vector<glm::vec3> newPos;
 	std::vector<glm::vec2> newUv;
 	std::vector<glm::vec3> newNormals;
+	std::vector<glm::vec4> newTangents;
 	newPos.reserve(mesh.positions.size());
 	const bool hasUv = mesh.texcoords.size() == mesh.positions.size();
 	const bool hasNormals = mesh.normals.size() == mesh.positions.size();
+	const bool hasTangents = mesh.tangents.size() == mesh.positions.size();
 	for (size_t i = 0; i < mesh.positions.size(); ++i) {
 		if (!used[i]) {
 			continue;
@@ -116,6 +118,9 @@ void compactUnused(CMesh& mesh) {
 		}
 		if (hasNormals) {
 			newNormals.push_back(mesh.normals[i]);
+		}
+		if (hasTangents) {
+			newTangents.push_back(mesh.tangents[i]);
 		}
 	}
 	if (newPos.size() == mesh.positions.size()) {
@@ -137,6 +142,11 @@ void compactUnused(CMesh& mesh) {
 		mesh.normals = std::move(newNormals);
 	} else {
 		mesh.normals.clear();
+	}
+	if (hasTangents) {
+		mesh.tangents = std::move(newTangents);
+	} else {
+		mesh.tangents.clear();
 	}
 }
 

@@ -40,6 +40,10 @@ struct CLight {
 	float innerConeDegrees = 0.f;
 	/// Spot cone outer half-angle. Ignored unless type is Spot.
 	float outerConeDegrees = 45.f;
+	/// Whether this light may cast a shadow map (directional present path today).
+	bool castShadow = true;
+	float shadowBias = 0.0015f;
+	float shadowNormalBias = 0.02f;
 
 	glm::vec3 color() const { return {colorR, colorG, colorB}; }
 
@@ -72,7 +76,10 @@ struct CLight {
 				{9, "Dither", EPT_BOOL, &dither},
 				{10, "Range", EPT_FLOAT, &range},
 				{11, "Inner cone", EPT_FLOAT, &innerConeDegrees},
-				{12, "Outer cone", EPT_FLOAT, &outerConeDegrees}};
+				{12, "Outer cone", EPT_FLOAT, &outerConeDegrees},
+				{13, "Cast shadow", EPT_BOOL, &castShadow},
+				{14, "Shadow bias", EPT_FLOAT, &shadowBias},
+				{15, "Shadow normal bias", EPT_FLOAT, &shadowNormalBias}};
 	}
 };
 

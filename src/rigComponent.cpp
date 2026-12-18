@@ -67,6 +67,7 @@
 #include "CUiPanel.h"
 #include "CVertexSelection.h"
 #include "CViewFrame.h"
+#include "CViewTarget.h"
 #include "rig/create.h"
 
 #include <spdlog/spdlog.h>
@@ -162,6 +163,7 @@ void rigComponent::setup() {
 	ecs->registerComponent<ecs::CCanvas>("Canvas", false);
 	// Session framing for leaf view export - not a `.rig` field.
 	ecs->registerComponent<ecs::CViewFrame>("ViewFrame", false);
+	ecs->registerComponent<ecs::CViewTarget>("ViewTarget", true);
 
 	spdlog::info("[rigComponent] registered {} component types", ecs->componentTypes().size());
 }

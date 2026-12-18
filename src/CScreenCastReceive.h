@@ -12,8 +12,10 @@ namespace ecs {
 /**
  * @brief Inbound cast session - data only (UxPlay-style receive direction).
  * @details Fulfillment in **rigScreenCast** presents decoded frames into the
- * host window / GL path - never desktop capture. Advertise only protocols the
- * build can actually receive (RigKit peer; AirPlay when UxPlay is linked).
+ * host window / GL path and publishes the live texture under this entity in
+ * `ViewTextureRegistry` when `rigRendering` is linked. Never desktop capture.
+ * Advertise only protocols the build can actually receive (RigKit peer;
+ * AirPlay when UxPlay is linked).
  */
 struct CScreenCastReceive {
 	bool enabled = false;
@@ -32,7 +34,7 @@ struct CScreenCastReceive {
 	std::vector<sProp> GetProperties() {
 		static const char* const kProtocol[] = {"auto", "airplay", "googlecast", "rigkit"};
 		static const char* const kState[] = {"idle",	   "discovering", "ready",
-											"connecting", "streaming",	 "error"};
+											 "connecting", "streaming",	  "error"};
 		return {{0, "Enabled", EPT_BOOL, &enabled},
 				{1, "Protocol", EPT_ENUM, reinterpret_cast<int*>(&protocol), kProtocol, 4},
 				{2, "Listen Port", EPT_INT, &listenPort},

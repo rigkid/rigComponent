@@ -47,7 +47,7 @@ void PixelApp::setup() {
 	ecs->registerComponent<CSpriteSheet>("SpriteSheet", true);
 	pixel::registerSerializers(*ecs);
 
-	m_docPath = m_document->documentPath(AppPaths::joinPath(AppPaths::getDataDir(), "sprite"));
+	m_docPath = m_document->documentPath(rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "sprite"));
 	m_newSpec = CSpriteSheet{};
 	pixel::newDocument(*ecs, m_newSpec, true);
 	if (const auto proj = pixel::findProject(*ecs); proj != entt::null) {
